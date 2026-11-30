@@ -1,0 +1,475 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>VoiceGov</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=Noto+Sans+Telugu:wght@400;600&family=Noto+Sans+Devanagari:wght@400;600&display=swap">
+<style>
+/* Layout: header + role tabs; manager = chat panel beside dashboard; worker = one big card. Stacks on phones. */
+:root{
+  --bg:#f2f5f0; --surface:#ffffff; --fg:#13241a; --muted:#5b6c61; --line:#d6e0d3;
+  --accent:#1c7a4b; --accent-fg:#ffffff; --accent-soft:#dff0e5;
+  --saffron:#d98a0b; --saffron-soft:#fbefd3; --bad:#b3261e; --bad-soft:#f9dedc; --info:#2457a6; --info-soft:#dde8f8;
+  --font-body:'Inter','Noto Sans Telugu','Noto Sans Devanagari',system-ui,sans-serif;
+  --font-head:'Space Grotesk','Noto Sans Telugu','Noto Sans Devanagari',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1913; --surface:#17261d; --fg:#e8f1ea; --muted:#9bb0a1; --line:#2a3d31;
+  --accent:#4cc58a; --accent-fg:#06180e; --accent-soft:#1d3a29;
+  --saffron:#f0b246; --saffron-soft:#3a2d12; --bad:#ff8a80; --bad-soft:#40201e; --info:#8db4f0; --info-soft:#1c2e4c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1913; --surface:#17261d; --fg:#e8f1ea; --muted:#9bb0a1; --line:#2a3d31;
+  --accent:#4cc58a; --accent-fg:#06180e; --accent-soft:#1d3a29;
+  --saffron:#f0b246; --saffron-soft:#3a2d12; --bad:#ff8a80; --bad-soft:#40201e; --info:#8db4f0; --info-soft:#1c2e4c; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:16px;line-height:1.5;
+  padding-block:14px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--saffron);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.brand{font-family:var(--font-head);font-weight:700;font-size:26px;letter-spacing:-.01em;display:flex;align-items:baseline;gap:8px}
+.brand small{font:500 12px var(--font-body);color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 14px;font-weight:500;min-height:40px}
+.chip[aria-pressed="true"],.tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.tab{border:1.5px solid var(--line);background:var(--surface);padding:9px 18px;border-radius:10px;font-weight:600;min-height:44px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:14px;align-items:start}
+@media (max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.panel h2{font:700 15px var(--font-head);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:0}
+.log{display:flex;flex-direction:column;gap:8px;max-height:360px;min-height:180px;overflow-y:auto;padding-right:2px}
+.msg{padding:10px 13px;border-radius:12px;max-width:92%;font-size:17px;overflow-wrap:anywhere}
+.msg.bot{background:var(--accent-soft);align-self:flex-start}
+.msg.me{background:var(--info-soft);align-self:flex-end}
+.msg.warn{background:var(--saffron-soft)}
+.partial{opacity:.65;font-style:italic}
+.controls{display:flex;gap:10px;align-items:center}
+.mic{flex:none;width:84px;height:84px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-fg);font-weight:700;font-size:13px;display:grid;place-items:center;position:relative}
+.mic svg{width:34px;height:34px}
+.mic.listening{background:var(--bad);color:#fff}
+.mic.listening::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:3px solid var(--bad);animation:ring 1.1s ease-out infinite}
+.mic.busy{background:var(--muted)}
+@keyframes ring{from{transform:scale(.9);opacity:.9}to{transform:scale(1.25);opacity:0}}
+@media (prefers-reduced-motion:reduce){.mic.listening::after{animation:none}}
+.say{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+.say form{display:flex;gap:6px}
+.say input{flex:1;min-width:0;font:inherit;font-size:17px;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg)}
+.btn{border:1.5px solid var(--accent);background:var(--accent);color:var(--accent-fg);border-radius:10px;padding:10px 16px;font-weight:600;min-height:44px}
+.btn.ghost{background:transparent;color:var(--fg);border-color:var(--line)}
+.hint{font-size:13px;color:var(--muted)}
+.examples{display:flex;flex-wrap:wrap;gap:6px}
+.examples button{font-size:13px;padding:6px 10px;border-radius:8px;border:1px dashed var(--line);background:transparent}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n{font-variant-numeric:tabular-nums}
+.st{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
+.st.Unassigned{background:var(--line);color:var(--muted)}
+.st.Assigned{background:var(--info-soft);color:var(--info)}
+.st.Confirmed{background:var(--accent-soft);color:var(--accent)}
+.st.Done{background:var(--accent);color:var(--accent-fg)}
+.st.Delayed,.st.NoResponse,.st.Absent{background:var(--bad-soft);color:var(--bad)}
+.bar{height:8px;border-radius:6px;background:var(--line);overflow:hidden;min-width:70px}
+.bar i{display:block;height:100%;background:var(--accent)}
+.card{border:1.5px solid var(--saffron);background:var(--saffron-soft);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.card b{font-family:var(--font-head)}
+.kv{display:flex;flex-wrap:wrap;gap:6px 18px}
+.kv span{font-size:15px}.kv em{font-style:normal;color:var(--muted);font-size:12px;letter-spacing:.05em;text-transform:uppercase;display:block}
+.big{font-size:22px;line-height:1.45}
+.pick{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pick select{font:inherit;font-size:17px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--fg);min-height:44px}
+.quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.quick .btn{min-height:56px;font-size:17px}
+.note{font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--muted)}
+</style>
+<div class="wrap">
+  <header>
+    <div class="brand">VoiceGov <small>Sanitation workforce desk · demo data</small></div>
+    <div class="row" role="group" aria-label="Speaking language">
+      <button class="chip" data-lang="auto" aria-pressed="true">Auto</button>
+      <button class="chip" data-lang="te" aria-pressed="false">తెలుగు</button>
+      <button class="chip" data-lang="hi" aria-pressed="false">हिंदी</button>
+      <button class="chip" data-lang="en" aria-pressed="false">English</button>
+      <button class="chip" id="ttsBtn" aria-pressed="true">Voice replies: on</button>
+    </div>
+  </header>
+  <div class="row" role="tablist">
+    <button class="tab" role="tab" id="tabM" aria-selected="true">Manager</button>
+    <button class="tab" role="tab" id="tabW" aria-selected="false">Worker</button>
+  </div>
+
+  <section id="viewM" class="grid">
+    <div class="panel">
+      <h2>Talk to VoiceGov</h2>
+      <div class="log" id="logM" aria-live="polite"></div>
+      <div class="controls">
+        <button class="mic" id="micM" aria-label="Tap and speak"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+        <div class="say"><form id="formM"><input id="inM" placeholder="Tap the mic, or type here" autocomplete="off" aria-label="Type instead"><button class="btn" type="submit">Send</button></form>
+        <span class="hint" id="hintM">Tap and speak</span></div>
+      </div>
+      <div class="examples" id="exM"></div>
+    </div>
+    <div class="panel">
+      <h2>Weekly plan</h2>
+      <div id="planBox"></div>
+      <h2>Team progress</h2>
+      <div class="tbl"><table><thead><tr><th>Worker</th><th>Streets</th><th>Status</th><th>Progress</th></tr></thead><tbody id="dash"></tbody></table></div>
+      <div class="row"><button class="btn ghost" id="repBtn">Weekly report</button><button class="btn ghost" id="resetBtn">Reset demo</button></div>
+      <div id="repBox"></div>
+    </div>
+  </section>
+
+  <section id="viewW" class="grid" hidden>
+    <div class="panel">
+      <h2>Worker phone</h2>
+      <div class="pick"><label for="wSel">I am</label><select id="wSel"></select></div>
+      <div class="card" id="wCard"></div>
+      <div class="quick" id="wQuick"></div>
+    </div>
+    <div class="panel">
+      <h2>Voice</h2>
+      <div class="log" id="logW" aria-live="polite"></div>
+      <div class="controls">
+        <button class="mic" id="micW" aria-label="Tap and speak"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+        <div class="say"><form id="formW"><input id="inW" placeholder="Speak or type" autocomplete="off" aria-label="Type instead"><button class="btn" type="submit">Send</button></form>
+        <span class="hint" id="hintW">Tap and speak</span></div>
+      </div>
+      <div class="examples" id="exW"></div>
+    </div>
+  </section>
+  <div class="note" id="note">Demo data only. Voice input needs a Chromium browser; if the mic is not offered here, type instead. Noisy audio is simulated with the "Noisy test" button.</div>
+</div>
+<script>
+/* ---------- demo data ---------- */
+const WORKERS0=[
+ {id:'ravi',name:'Ravi',lang:'te',ward:4},{id:'lakshmi',name:'Lakshmi',lang:'te',ward:4},
+ {id:'suresh',name:'Suresh',lang:'hi',ward:5},{id:'anitha',name:'Anitha',lang:'te',ward:5},
+ {id:'mohan',name:'Mohan',lang:'hi',ward:6},{id:'padma',name:'Padma',lang:'te',ward:6}];
+const STREETS=[['Gandhi Road','M'],['Market Lane','M'],['Temple Street','E'],['Station Road','H'],['Bazaar Street','M'],['Church Lane','E'],
+ ['Nehru Nagar Main','H'],['Tank Bund Road','H'],['School Street','E'],['Park Avenue','M'],['Canal Road','H'],['Mill Lane','E'],
+ ['Hospital Road','M'],['Ambedkar Chowk','M'],['Market Road','M'],['Old Bus Stand Road','H'],['Library Street','E'],['Kamma Street','E']]
+ .map(([name,d],i)=>({id:i,name,d,pts:{E:1,M:2,H:3}[d]}));
+const DAYS=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+const DAYALT={sunday:['aadivaram','itwar','ravivar','ఆదివారం','रविवार'],monday:['somavaram','somvar','సోమవారం','सोमवार'],tuesday:['mangalavaram','mangalvar','మంగళవారం','मंगलवार'],
+ wednesday:['budhavaram','budhvar','బుధవారం','बुधवार'],thursday:['guruvaram','guruvar','గురువారం','गुरुवार','brihaspati'],friday:['shukravaram','sukravaram','shukravar','శుక్రవారం','शुक्रवार'],saturday:['shanivaram','shanivar','శనివారం','शनिवार']};
+const NUMW={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,twelve:12,eighteen:18,'ఆరు':6,'छह':6,'chhe':6,'aaru':6,'పద్దెనిమిది':18,'अठारह':18};
+const LABELS={te:'te-IN',hi:'hi-IN',en:'en-IN'};
+
+let S=load()||fresh();
+function fresh(){return{workers:WORKERS0.map(w=>({...w,status:'Unassigned',absent:false,streets:[],done:[],pending:[],reason:''})),
+  plan:null,deadline:null,ctx:{},stage:'idle',pend:null,sent:false,lang:'auto',tts:true,role:'M',wid:'ravi',wstage:'idle',wctx:{}}}
+function load(){try{return JSON.parse(localStorage.getItem('voicegov')||'null')}catch(e){return null}}
+function save(){try{localStorage.setItem('voicegov',JSON.stringify(S))}catch(e){}}
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const scriptOf=t=>/[ఀ-౿]/.test(t)?'te':/[ऀ-ॿ]/.test(t)?'hi':'en';
+const norm=t=>t.toLowerCase().replace(/[.,!?]/g,' ').replace(/\s+/g,' ').trim();
+const has=(t,arr)=>arr.some(a=>t.includes(a));
+const YES=['yes','yeah','yep','ok','okay','correct','right','sare','సరే','avunu','అవును','haan','haa','हाँ','हां','theek hai','ठीक है','sahi','సరి'];
+const NO=['no','nahi','nahin','नहीं','kaadu','కాదు','వద్దు','wrong','cancel'];
+const isYes=t=>(' '+t+' ').split(/\s+/).some(w=>YES.includes(w))||has(t,['theek hai','ठीक है']);
+const isNo=t=>t.split(' ').some(w=>NO.includes(w));
+
+/* ---------- speech out ---------- */
+function speak(text,lang){
+  if(!S.tts||!('speechSynthesis' in window))return;
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=LABELS[lang]||'en-IN';u.rate=.95;speechSynthesis.speak(u)}catch(e){}
+}
+/* ---------- chat log ---------- */
+function add(which,who,text,cls){
+  const el=document.createElement('div');el.className='msg '+who+(cls?' '+cls:'');el.textContent=text;
+  const log=$(which==='M'?'logM':'logW');log.appendChild(el);log.scrollTop=log.scrollHeight;return el;
+}
+function say(which,text,lang,cls){add(which,'bot',text,cls);speak(text,lang||'en')}
+
+/* ---------- date helpers ---------- */
+function nextWeekDate(day){const d=new Date();const mon=new Date(d);mon.setDate(d.getDate()+((8-d.getDay())%7||7));
+  const idx=(day+6)%7;mon.setDate(mon.getDate()+idx);return mon}
+const fmtD=iso=>new Date(iso).toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short'});
+function findDay(t){for(let i=0;i<7;i++){if(t.includes(DAYS[i])||has(t,DAYALT[DAYS[i]]))return i}return -1}
+function findNum(t,re){const m=t.match(re);if(!m)return null;const v=m[1];return NUMW[v]||parseInt(v,10)||null}
+</script>
+<script>
+/* ---------- scheduling ---------- */
+function lev(a,b){const m=[];for(let i=0;i<=a.length;i++){m[i]=[i];for(let j=1;j<=b.length;j++)m[i][j]=i?0:j}
+  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return m[a.length][b.length]}
+const pts=w=>w.streets.reduce((s,id)=>s+STREETS[id].pts,0);
+function buildPlan(n,ns){
+  const team=S.workers.filter(w=>!w.absent).slice(0,n);
+  S.workers.forEach(w=>{w.streets=[];w.done=[];w.pending=[];w.reason='';if(!w.absent)w.status='Unassigned'});
+  const list=STREETS.slice(0,ns).sort((a,b)=>b.pts-a.pts);
+  list.forEach((s,i)=>{const r=Math.floor(i/team.length),k=i%team.length;team[r%2?team.length-1-k:k].streets.push(s.id)});
+  const p=team.map(pts);
+  S.plan={n:team.length,ns,spread:Math.max(...p)-Math.min(...p),sent:false};
+}
+function nameIn(t){
+  const toks=t.split(' ');
+  return S.workers.find(w=>toks.some(x=>x.length>=3&&lev(x,w.name.toLowerCase())<=1))||null;
+}
+const ABSENT=['absent','leave','sick','not coming','not come','gairhazir','गैरहाज़िर','नहीं आया','नहीं आएगा','రాలేదు','రాడు','లీవ్'];
+const PENDINGW=['pending','who has','baaki','बाकी','ఇంకా','incomplete'];
+
+/* ---------- manager conversation ---------- */
+let failsM=0;
+function noise(which){
+  failsM++;
+  if(failsM>=2){say(which,'Still cannot hear clearly. Tap one of the sample commands below, or type.',scriptOf(''),'warn');return}
+  say(which,'I could not hear clearly. Please speak again.',null,'warn');
+}
+function handleM(raw,opt){
+  const t=norm(raw);add('M','me',raw);const L=scriptOf(raw);
+  if(t.length<2||/^[a-z]$/.test(t))return noise('M');
+  if(opt&&opt.low){S.pend={text:raw};save();return say('M','Did you say: "'+raw+'"? Say yes or no.',L,'warn')}
+  if(S.pend){const p=S.pend;if(isYes(t)){S.pend=null;failsM=0;return process(p.text,true)}
+    if(isNo(t)){S.pend=null;return say('M','Okay. Please say it again.',L)}S.pend=null}
+  failsM=0;process(raw,false);
+}
+function process(raw,fromConfirm){
+  const t=norm(raw),L=scriptOf(raw);
+  if(fromConfirm)add('M','me','Yes, that is right.');
+  if(has(t,['help','madad','मदद','సహాయం']))return say('M','I can: assign street cleaning, redistribute work when someone is absent, show pending work, and read the weekly report.',L);
+  if(has(t,['human','insaan','manishi','మనిషి','इंसान']))return say('M','Helpline: 1800-000-0000 (demo number). A supervisor will pick up.',L);
+  /* stage answers first */
+  if(S.stage==='confirm_parse'||S.stage==='approve_plan'){
+    const dI=findDay(t);
+    if(has(t,['change','deadline','instead','మార్చు','badlo','बदल'])&&dI>=0){S.ctx.deadline=nextWeekDate(dI).toISOString();save();render();return readParsed(L,true)}
+  }
+  if(S.stage==='confirm_parse'){
+    if(isYes(t)){buildPlan(S.ctx.workers,S.ctx.streets);S.stage='approve_plan';save();render();
+      return say('M','Each worker gets about '+Math.round(S.ctx.streets/S.plan.n)+' streets. Workload is balanced within '+S.plan.spread+' difficulty points. Say approve to send.',L)}
+    if(isNo(t)){S.stage='idle';S.ctx={};save();render();return say('M','Okay. What should I change? Say the task again.',L)}
+  }
+  if(S.stage==='approve_plan'){
+    if(has(t,['approve','send','bhejo','పంపు','भेज'])||isYes(t)){
+      let n=0;S.workers.forEach(w=>{if(w.streets.length){w.status='Assigned';n++}});S.plan.sent=true;S.sent=true;S.stage='idle';save();render();refreshWorker();
+      return say('M',n+' voice assignments sent in each worker\'s language. 0 failed.',L)}
+    if(isNo(t)){S.stage='idle';save();render();return say('M','Cancelled. Nothing was sent.',L)}
+  }
+  if(S.stage==='approve_redis'){
+    if(has(t,['approve','send','bhejo','పంపు','भेज'])||isYes(t)){S.pend2.forEach(id=>{const w=S.workers.find(x=>x.id===id);w.status='Assigned'});
+      const n=S.pend2.length;S.pend2=null;S.stage='idle';save();render();refreshWorker();return say('M','Updated assignments sent to '+n+' workers.',L)}
+    if(isNo(t)){S.stage='idle';save();return say('M','Okay. I will leave the plan as it is.',L)}
+  }
+  if(S.stage==='collect'){
+    const slot=S.ctx.ask;let v=null;
+    if(slot==='deadline'){const d=findDay(t);if(d>=0)v=nextWeekDate(d).toISOString()}
+    else{const m=t.match(/\d+/);v=m?+m[0]:(Object.keys(NUMW).map(k=>t.includes(k)?NUMW[k]:0).find(Boolean)||null)}
+    if(v){S.ctx[slot]=v;S.ctx.ask=null;return continueCollect(L)}
+  }
+  /* absence */
+  if(has(t,ABSENT)){const w=nameIn(t);if(w)return absence(w,L)}
+  if(has(t,PENDINGW)){return pending(L)}
+  if(has(t,['report','summary','సారాంశం','रिपोर्ट'])){return report(true)}
+  /* new assignment */
+  if(has(t,['street','streets','cleaning','assign','divide','వీధి','गली','सफाई','safai'])){
+    const c={};c.workers=findNum(t,/(\w+)\s+(?:available\s+)?(?:workers|people|staff|మంది|लोग)/);
+    c.streets=findNum(t,/(\w+)\s+(?:streets|roads|వీధులు|गलियां|galiyan)/);
+    const d=findDay(t);c.deadline=d>=0?nextWeekDate(d).toISOString():null;
+    if(c.streets>STREETS.length)c.streets=STREETS.length;
+    S.ctx=c;return continueCollect(L);
+  }
+  say('M','I can help with these: assign street cleaning, absence, pending work, weekly report. Try one of the samples below.',L,'warn');
+}
+function continueCollect(L){
+  const c=S.ctx;
+  const need=!c.workers?'workers':!c.streets?'streets':!c.deadline?'deadline':null;
+  if(need){S.stage='collect';c.ask=need;save();
+    return say('M',{workers:'How many workers should I use?',streets:'How many streets are there?',deadline:'Which day is the deadline?'}[need],L)}
+  S.stage='confirm_parse';save();render();readParsed(L);
+}
+function readParsed(L,upd){
+  const c=S.ctx;say('M',(upd?'Updated. ':'I understood: ')+c.workers+' workers, '+c.streets+' streets, due '+fmtD(c.deadline)+'. Is this correct?',L);
+}
+function absence(w,L){
+  w.absent=true;w.status='Absent';const freed=w.streets.slice();w.streets=[];
+  const team=S.workers.filter(x=>!x.absent&&x.streets.length);
+  if(!freed.length||!team.length){save();render();return say('M',w.name+' marked absent. No streets to move.',L)}
+  const moved=new Set();freed.sort((a,b)=>STREETS[b].pts-STREETS[a].pts).forEach(id=>{
+    const tgt=team.sort((a,b)=>pts(a)-pts(b)||a.streets.length-b.streets.length)[0];tgt.streets.push(id);moved.add(tgt.id)});
+  S.pend2=[...moved];S.stage='approve_redis';save();render();
+  say('M',w.name+' is absent. I moved '+freed.length+' streets to '+[...moved].map(id=>S.workers.find(x=>x.id===id).name).join(', ')+'. Say approve to send updated assignments.',L);
+}
+function pending(L){
+  const p=S.workers.filter(w=>w.streets.length&&w.status!=='Done'&&!w.absent);
+  if(!S.sent&&!p.length)return say('M','Nothing is assigned yet.',L);
+  if(!p.length)return say('M','Everyone has finished. No pending work.',L);
+  say('M',p.length+' workers have pending work: '+p.map(w=>w.name+(w.pending.length?' ('+w.pending.length+' streets pending'+(w.reason?', '+w.reason:'')+')':'')).join(', ')+'.',L);
+}
+function report(speakIt){
+  const w=S.workers.filter(x=>x.streets.length);const tot=w.reduce((s,x)=>s+x.streets.length,0);
+  const done=w.reduce((s,x)=>s+x.done.length,0);const pct=tot?Math.round(done/tot*100):0;
+  const late=w.filter(x=>x.pending.length||x.status==='Delayed'||x.status==='NoResponse');
+  const txt='Completion is '+pct+' percent ('+done+' of '+tot+' streets). '+(late.length?late.length+' workers have delays: '+late.map(x=>x.name).join(', ')+'.':'No delays.')+' Workload spread is '+(S.plan?S.plan.spread:0)+' difficulty points.';
+  $('repBox').innerHTML='<div class="card"><b>Weekly report</b><span>'+esc(txt)+'</span></div>';
+  if(speakIt)say('M',txt,'en');
+}
+</script>
+<script>
+/* ---------- worker side ---------- */
+const TX={
+ te:{assign:(n,c,l)=>'నమస్కారం '+n+'. ఈ రోజు మీకు '+c+' వీధులు: '+l+'. నిర్ధారించడానికి "సరే" అనండి.',confirmed:'ధన్యవాదాలు. మీ పని నిర్ధారించబడింది.',ask:'ఏ వీధులు పూర్తి చేశారు?',
+  read:(d,p,r)=>'పూర్తి: '+(d||'ఏదీ లేదు')+'. పెండింగ్: '+(p||'ఏదీ లేదు')+'.'+(r?' కారణం: '+r+'.':'')+' సమర్పించాలా?',submitted:'నివేదిక సమర్పించబడింది. ధన్యవాదాలు.',none:'ఇంకా పని కేటాయించలేదు.',
+  again:'సరిగ్గా వినపడలేదు. దయచేసి మళ్లీ చెప్పండి.',help:'మీ సూపర్వైజర్‌కు తెలియజేశాను.',which:(a,b)=>a+' లేదా '+b+'?',redo:'సరే, మళ్లీ చెప్పండి.',unk:'"సరే" అనండి లేదా రిపోర్ట్ నొక్కండి.'},
+ hi:{assign:(n,c,l)=>'नमस्ते '+n+'. आज आपके पास '+c+' गलियां हैं: '+l+'. पक्का करने के लिए "ठीक है" बोलें.',confirmed:'धन्यवाद. आपका काम पक्का हो गया.',ask:'कौन सी गलियां पूरी हुईं?',
+  read:(d,p,r)=>'पूरा: '+(d||'कोई नहीं')+'. बाकी: '+(p||'कोई नहीं')+'.'+(r?' कारण: '+r+'.':'')+' जमा करें?',submitted:'रिपोर्ट जमा हो गई. धन्यवाद.',none:'अभी कोई काम नहीं मिला.',
+  again:'ठीक से सुनाई नहीं दिया. कृपया फिर से बोलें.',help:'आपके सुपरवाइज़र को बता दिया है.',which:(a,b)=>a+' या '+b+'?',redo:'ठीक है, फिर से बताइए.',unk:'"ठीक है" बोलें या रिपोर्ट दबाएं.'},
+ en:{assign:(n,c,l)=>'Hello '+n+'. You have '+c+' streets today: '+l+'. Say OK to confirm.',confirmed:'Thank you. Your work is confirmed.',ask:'Which streets did you finish?',
+  read:(d,p,r)=>'Done: '+(d||'none')+'. Pending: '+(p||'none')+'.'+(r?' Reason: '+r+'.':'')+' Submit?',submitted:'Report submitted. Thank you.',none:'No work has been assigned yet.',
+  again:'I could not hear clearly. Please speak again.',help:'I have told your supervisor.',which:(a,b)=>a+' or '+b+'?',redo:'Okay, please say it again.',unk:'Say OK to confirm, or tap Report.'}};
+const GEN=['road','street','lane','avenue','chowk','main'];
+const REASONS=[[['vehicle','truck','gaadi','गाड़ी','వాహనం','tractor'],'vehicle unavailable'],[['rain','baarish','बारिश','వర్షం'],'rain'],[['tools','broom','equipment','सामान','పరికరాలు'],'tools missing'],[['sick','unwell','fever','बीमार','జ్వరం'],'worker unwell']];
+const curW=()=>S.workers.find(w=>w.id===S.wid);
+const names=ids=>ids.map(i=>STREETS[i].name).join(', ');
+let failsW=0;
+function matchStreets(w,seg){
+  const toks=seg.split(' ').filter(Boolean);const res=[],amb=[],groups={};
+  w.streets.forEach(id=>{const words=STREETS[id].name.toLowerCase().split(' ');
+    const dist=words.filter(x=>!GEN.includes(x)),gen=words.filter(x=>GEN.includes(x));
+    const dHit=dist.length&&dist.every(d=>toks.some(x=>x.length>=3&&lev(x,d)<=1));
+    const gHit=gen.some(g=>toks.some(x=>x.length>=4&&lev(x,g)<=1));
+    if(dHit){const k=dist.join(' ');(groups[k]=groups[k]||[]).push({id,gHit})}});
+  Object.values(groups).forEach(g=>{if(g.length===1)res.push(g[0].id);else{const h=g.filter(x=>x.gHit);if(h.length===1)res.push(h[0].id);else amb.push(g.map(x=>x.id))}});
+  return{res,amb};
+}
+function parseReport(w,t){
+  const PK=[' pending',' not done',' not finished',' baaki',' बाकी',' ఇంకా',' కాలేదు',' but ',' incomplete'];
+  let cut=-1;const pt=' '+t+' ';PK.forEach(k=>{const i=pt.indexOf(k);if(i>=0&&(cut<0||i<cut))cut=i});
+  const doneSeg=cut<0?t:pt.slice(0,cut).trim(),pendSeg=cut<0?'':pt.slice(cut).trim();
+  const d=matchStreets(w,doneSeg),p=matchStreets(w,pendSeg);
+  let done=d.res.slice(),pend=p.res.slice();
+  if(cut<0&&/\ball\b|\bsab\b|\bantha\b|అన్ని|सभी|सब/.test(t)&&!has(t,['not'])) done=w.streets.slice();
+  const amb=d.amb.map(ids=>({ids,to:'done'})).concat(p.amb.map(ids=>({ids,to:'pend'})));
+  let reason='';REASONS.forEach(([k,l])=>{if(!reason&&has(t,k))reason=l});
+  return{done,pend,amb,reason};
+}
+function finishParse(w,r){
+  const mentioned=new Set([...r.done,...r.pend]);
+  w.streets.forEach(id=>{if(!mentioned.has(id))r.pend.push(id)});
+  r.done=[...new Set(r.done)];r.pend=[...new Set(r.pend.filter(i=>!r.done.includes(i)))];
+  S.wctx={done:r.done,pend:r.pend,reason:r.reason};S.wstage='confirm_report';save();
+  const T=TX[w.lang];say('W',T.read(names(r.done),names(r.pend),r.reason),w.lang);
+}
+function handleW(raw,opt){
+  const w=curW(),T=TX[w.lang],t=norm(raw);add('W','me',raw);
+  if(t.length<2){failsW++;return failsW>=2?say('W',T.again+' (Use the buttons above.)',w.lang,'warn'):say('W',T.again,w.lang,'warn')}
+  if(opt&&opt.low){S.wctx={heard:raw};S.wstage='confirm_heard';save();return say('W','"'+raw+'"?  '+(w.lang==='en'?'Yes or no?':w.lang==='hi'?'हाँ या नहीं?':'అవునా కాదా?'),w.lang,'warn')}
+  failsW=0;
+  if(!w.streets.length)return say('W',T.none,w.lang);
+  if(S.wstage==='confirm_heard'){const h=S.wctx.heard;S.wstage='idle';if(isYes(t))return handleW(h);return say('W',T.redo,w.lang)}
+  if(S.wstage==='clarify'){
+    const c=S.wctx,a=c.amb[0],opts=a.ids.map(i=>STREETS[i].name.toLowerCase());
+    let pick=a.ids.find((id,i)=>GEN.some(g=>opts[i].includes(g)&&t.includes(g)&&!opts.every(o=>o.includes(g))));
+    if(pick==null)pick=/first|1|one|మొదటి|पहला/.test(t)?a.ids[0]:/second|2|two|రెండో|दूसरा/.test(t)?a.ids[1]:null;
+    if(pick==null)return say('W',T.which(STREETS[a.ids[0]].name,STREETS[a.ids[1]].name),w.lang);
+    (a.to==='done'?c.done:c.pend).push(pick);c.amb.shift();
+    if(c.amb.length)return say('W',T.which(STREETS[c.amb[0].ids[0]].name,STREETS[c.amb[0].ids[1]].name),w.lang);
+    return finishParse(w,{done:c.done,pend:c.pend,reason:c.reason});
+  }
+  if(S.wstage==='confirm_report'){
+    if(isYes(t)){const c=S.wctx;w.done=c.done;w.pending=c.pend;w.reason=c.reason;w.status=c.pend.length?'Delayed':'Done';S.wstage='idle';save();render();return say('W',T.submitted,w.lang)}
+    if(isNo(t)){S.wstage='report';save();return say('W',T.redo,w.lang)}
+  }
+  if(has(t,['help','madad','सहायता','మద్దతు','సహాయం'])){w.status='Delayed';w.reason='needs help';save();render();return say('W',T.help,w.lang)}
+  if(S.wstage==='report'||has(t,['done','finished','complete','pending','baaki','పూర్తి','हो गया','खत्म','बाकी','aindi'])){
+    const r=parseReport(w,t);
+    if(r.amb.length){S.wctx={done:r.done,pend:r.pend,reason:r.reason,amb:r.amb};S.wstage='clarify';save();
+      return say('W',T.which(STREETS[r.amb[0].ids[0]].name,STREETS[r.amb[0].ids[1]].name),w.lang)}
+    return finishParse(w,r);
+  }
+  if(isYes(t)&&w.status==='Assigned'){w.status='Confirmed';save();render();return say('W',T.confirmed,w.lang)}
+  say('W',T.unk,w.lang,'warn');
+}
+function startReport(){const w=curW();if(!w.streets.length)return say('W',TX[w.lang].none,w.lang);S.wstage='report';save();say('W',TX[w.lang].ask,w.lang)}
+function playAssign(){const w=curW(),T=TX[w.lang];if(!w.streets.length)return say('W',T.none,w.lang);
+  const msg=T.assign(w.name,w.streets.length,names(w.streets));say('W',msg,w.lang);}
+</script>
+<script>
+/* ---------- rendering ---------- */
+function render(){renderDash();renderPlan();refreshWorker();save()}
+function renderDash(){
+  $('dash').innerHTML=S.workers.map(w=>{const n=w.streets.length,pct=n?Math.round(w.done.length/n*100):0,key=w.status.replace(/\s/g,'');
+    return '<tr><td><b>'+esc(w.name)+'</b><div class="hint">'+({te:'తెలుగు',hi:'हिंदी'}[w.lang])+' · Ward '+w.ward+'</div></td><td class="n">'+n+(w.reason?'<div class="hint">'+esc(w.reason)+'</div>':'')+'</td><td><span class="st '+key+'">'+(w.status==='NoResponse'?'No response':w.status)+'</span></td><td><div class="bar" title="'+pct+'%"><i style="width:'+pct+'%"></i></div></td></tr>'}).join('');
+}
+function renderPlan(){
+  let h='';const c=S.ctx||{};
+  if(S.stage==='confirm_parse'&&c.workers&&c.streets&&c.deadline)
+    h+='<div class="card"><b>Check this request</b><div class="kv"><span><em>Task</em>Street cleaning</span><span><em>Workers</em>'+c.workers+'</span><span><em>Streets</em>'+c.streets+'</span><span><em>Deadline</em>'+fmtD(c.deadline)+'</span></div><span class="hint">Say yes, no, or "change deadline to Thursday".</span></div>';
+  if(S.plan){
+    h+='<div class="kv"><span><em>Workers</em>'+S.plan.n+'</span><span><em>Streets</em>'+S.plan.ns+'</span><span><em>Deadline</em>'+(c.deadline?fmtD(c.deadline):'-')+'</span><span><em>Workload spread</em>'+S.plan.spread+' pts</span><span><em>Sent</em>'+(S.sent?'Yes':'Waiting for approval')+'</span></div>';
+    h+='<div class="tbl"><table><thead><tr><th>Worker</th><th>Streets</th><th>Pts</th></tr></thead><tbody>'+S.workers.filter(w=>w.streets.length).map(w=>'<tr><td>'+esc(w.name)+'</td><td>'+esc(w.streets.map(i=>STREETS[i].name+' ('+STREETS[i].d+')').join(', '))+'</td><td class="n">'+pts(w)+'</td></tr>').join('')+'</tbody></table></div>';
+  }
+  if(!h)h='<div class="hint">No plan yet. Say: "Next week, assign street cleaning to six available workers. Divide the 18 streets equally and complete the work by Friday."</div>';
+  $('planBox').innerHTML=h;
+}
+function refreshWorker(){
+  const sel=$('wSel');
+  if(!sel.options.length)sel.innerHTML=S.workers.map(w=>'<option value="'+w.id+'">'+w.name+' ('+({te:'తెలుగు',hi:'हिंदी'}[w.lang])+')</option>').join('');
+  sel.value=S.wid;const w=curW(),T=TX[w.lang];
+  $('wCard').innerHTML=w.streets.length&&S.sent?'<b>Today\'s work</b><div class="big">'+esc(T.assign(w.name,w.streets.length,names(w.streets)))+'</div><span class="hint">Status: '+w.status+'</span>'
+    :'<b>No assignment yet</b><div class="big">'+esc(T.none)+'</div>';
+  const lb={te:['వినండి','సరే','రిపోర్ట్'],hi:['सुनें','ठीक है','रिपोर्ट'],en:['Play','OK','Report']}[w.lang];
+  $('wQuick').innerHTML='<button class="btn" id="qP">'+lb[0]+'</button><button class="btn" id="qO">'+lb[1]+'</button><button class="btn" id="qR">'+lb[2]+'</button>';
+  $('qP').onclick=playAssign;$('qO').onclick=()=>handleW({te:'సరే',hi:'ठीक है',en:'OK'}[w.lang]);$('qR').onclick=startReport;
+  const s=w.streets.map(i=>STREETS[i].name);
+  const ex=[{te:'సరే',hi:'ठीक है',en:'OK'}[w.lang]];
+  if(s.length>=2)ex.push(s[0]+' and '+s[1]+' done, '+(s[2]||'last street')+' pending, vehicle did not come');
+  $('exW').innerHTML=ex.map(e=>'<button>'+esc(e)+'</button>').join('')+'<button data-noisy="1">Noisy test</button>';
+}
+function setRole(r){S.role=r;$('viewM').hidden=r!=='M';$('viewW').hidden=r!=='W';$('tabM').setAttribute('aria-selected',r==='M');$('tabW').setAttribute('aria-selected',r==='W');save()}
+function setLang(l){S.lang=l;document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===l));save()}
+
+/* ---------- voice input (dictation capability, typed fallback) ---------- */
+let dict=null,live=null,finals='',timer=null,noisyText='next week assign street clearing to six workers eighteen streets by friday';
+function micEl(w){return $(w==='M'?'micM':'micW')}
+function hint(w,t){$(w==='M'?'hintM':'hintW').textContent=t}
+function resetMic(){['M','W'].forEach(w=>{micEl(w).classList.remove('listening','busy');hint(w,dict?'Tap and speak':'Mic not available here. Type instead.')})}
+async function initDict(){
+  try{dict=window.claude&&claude.use?await claude.use('dictation'):null}catch(e){dict=null}
+  if(!dict){resetMic();return}
+  dict.onPartial(({text})=>{if(!live)return;const el=$(live==='M'?'inM':'inW');el.value=(finals+' '+text).trim();clearTimeout(timer)});
+  dict.onFinal(({text})=>{if(!live)return;finals+=text;$(live==='M'?'inM':'inW').value=finals.trim();clearTimeout(timer);timer=setTimeout(()=>dict.stop().catch(()=>{}),1500)});
+  dict.onState(({state,reason})=>{
+    if(state==='idle'&&live){const w=live;live=null;clearTimeout(timer);const txt=finals.trim();finals='';$(w==='M'?'inM':'inW').value='';resetMic();
+      if(reason==='not_granted'){hint(w,'Microphone blocked. Type instead.');return}
+      if(txt)(w==='M'?handleM:handleW)(txt);else if(reason==='stopped'||reason==='viewer_stopped'||reason==='time_limit'){if(w==='M'){failsM++;noise('M')}else handleW('')}}
+    else if(state==='listening'&&live){micEl(live).classList.add('listening');hint(live,'Listening... tap to stop')}
+    else if(state==='starting'&&live){micEl(live).classList.add('busy');hint(live,'Starting...')}
+    else if(state==='finishing'&&live){micEl(live).classList.remove('listening');micEl(live).classList.add('busy');hint(live,'Processing...')}});
+  resetMic();
+}
+function toggleMic(w){
+  if(!dict){hint(w,'Mic not available here. Type instead.');return}
+  if(live){dict.stop().catch(()=>{});return}
+  live=w;finals='';const l=S.lang==='auto'?(w==='W'?curW().lang:null):S.lang;
+  const o=l?{language:l==='en'?'en-IN':l}:undefined;
+  dict.start(o).catch(e=>{live=null;resetMic();hint(w,e&&e.code==='not_granted'?'Microphone blocked. Type instead.':'Could not start the mic. Type instead.')});
+}
+</script>
+<script>
+/* ---------- wiring ---------- */
+const EXM=['Next week, assign street cleaning to six available workers. Divide the 18 streets equally and complete the work by Friday.',
+ 'Next week 6 workers ki 18 streets divide cheyyi, friday varaku','Yes','Approve','Suresh is absent today','Who has pending work?'];
+$('exM').innerHTML=EXM.map(e=>'<button>'+esc(e)+'</button>').join('')+'<button data-noisy="1">Noisy test</button>';
+$('exM').onclick=e=>{const b=e.target.closest('button');if(!b)return;b.dataset.noisy?handleM(noisyText,{low:true}):handleM(b.textContent)};
+$('exW').onclick=e=>{const b=e.target.closest('button');if(!b)return;b.dataset.noisy?handleW('gandhi rod and markit lain done temple pending',{low:true}):handleW(b.textContent)};
+$('formM').onsubmit=e=>{e.preventDefault();const v=$('inM').value.trim();$('inM').value='';if(v)handleM(v)};
+$('formW').onsubmit=e=>{e.preventDefault();const v=$('inW').value.trim();$('inW').value='';if(v)handleW(v)};
+$('micM').onclick=()=>toggleMic('M');$('micW').onclick=()=>toggleMic('W');
+$('tabM').onclick=()=>setRole('M');$('tabW').onclick=()=>setRole('W');
+document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>setLang(b.dataset.lang));
+$('ttsBtn').onclick=()=>{S.tts=!S.tts;$('ttsBtn').setAttribute('aria-pressed',S.tts);$('ttsBtn').textContent='Voice replies: '+(S.tts?'on':'off');if(!S.tts&&'speechSynthesis' in window)speechSynthesis.cancel();save()};
+$('wSel').onchange=e=>{S.wid=e.target.value;S.wstage='idle';$('logW').innerHTML='';save();refreshWorker();welcomeW()};
+$('repBtn').onclick=()=>report(true);
+$('resetBtn').onclick=()=>{S=fresh();save();$('logM').innerHTML='';$('logW').innerHTML='';$('repBox').innerHTML='';$('wSel').innerHTML='';render();setLang('auto');setRole('M');welcomeM()};
+const nr=document.createElement('button');nr.className='btn ghost';nr.textContent='Simulate no reply (2 h)';
+nr.onclick=()=>{let n=0;S.workers.forEach(w=>{if(w.status==='Assigned'){w.status='NoResponse';n++}});save();render();
+  add('M','bot',n?n+' workers did not reply after one reminder. Flagged as No response.':'Everyone has replied, or nothing is sent yet.','warn')};
+$('repBtn').parentNode.insertBefore(nr,$('resetBtn'));
+function welcomeM(){add('M','bot','Namaste. I am VoiceGov. Tap the mic and tell me what you need.')}
+function welcomeW(){const w=curW();add('W','bot',(w.streets.length&&S.sent)?TX[w.lang].assign(w.name,w.streets.length,names(w.streets)):TX[w.lang].none)}
+welcomeM();welcomeW();render();setLang(S.lang||'auto');setRole(S.role||'M');
+$('ttsBtn').setAttribute('aria-pressed',S.tts);$('ttsBtn').textContent='Voice replies: '+(S.tts?'on':'off');
+initDict();
+</script>
+
+</body></html>

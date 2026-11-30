@@ -1,0 +1,15 @@
+services:
+  voicegov:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: voicegov
+    ports:
+      - "3000:3000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - PORT=3000
+      - APP_ENV=demo
+    restart: unless-stopped
